@@ -19,8 +19,8 @@
   "dshGo": {
     "v": 1,
     "title": {
-      "zh": "省算力",
-      "en": "Token Thrift"
+      "zh": "算力管家",
+      "en": "Token Keeper"
     },
     "icon": "coin",
     "contributes": {
