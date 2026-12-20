@@ -17,8 +17,6 @@
 dsh plugin --profile web add https://github.com/CSJeni/token-thrift.git
 ```
 
-重启 DSH 后，面板可在会话标签页或功能页打开。
-
 ## 配置
 
 在 dsh-go 里配置即可，不需要手动改文件：
@@ -44,7 +42,7 @@ dsh plugin --profile web add https://github.com/CSJeni/token-thrift.git
 ## 验证是否生效
 
 ### 1. 插件已加载
-- 会话标签页/功能页里出现「算力用量」面板。
+- 插件详情里「组件」为 1 个，状态正常。
 - 打开面板能看到今日输入/输出、7 天图表和自适应状态。
 
 ### 2. 用量统计

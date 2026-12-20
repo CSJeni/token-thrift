@@ -23,22 +23,7 @@
       "en": "Token Keeper"
     },
     "icon": "coin",
-    "contributes": {
-      "panels": [
-        {
-          "id": "usage",
-          "title": {
-            "zh": "算力用量",
-            "en": "Usage"
-          },
-          "icon": "chart",
-          "placement": [
-            "session.tab",
-            "features"
-          ]
-        }
-      ]
-    }
+    "contributes": {}
   },
   "scripts": {
     "test": "/opt/node/bin/node test/adaptive.test.mjs && /opt/node/bin/node test/integration.test.mjs"
