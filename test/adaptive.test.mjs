@@ -508,7 +508,20 @@ assert.equal(classify('```js\n// 分析边界风险，给出修复思路\nconsol
 assert.equal(classify('读取 package.json 并概括字段'), 'simple')
 assert.equal(classify('列出当前目录'), 'simple')
 assert.equal(classify('看下有没有安全审计报告'), 'complex')
-assert.match(explainClassify('帮我把这句话改短：“xxx”').reason, /改短/)
+const r1 = explainClassify('帮我把这句话改短：“xxx”')
+assert.equal(r1.level, 'simple')
+assert.ok(r1.reasons.some((x) => /改短/.test(x)), 'reasons should mention 改短')
+assert.ok(r1.stripped.includes('quote'))
+const r2 = explainClassify('不要帮我排查原因，也不要去分析架构，只把报错文件名原样列出来')
+assert.equal(r2.level, 'simple')
+assert.ok(r2.stripped.includes('negation'))
+const r3 = explainClassify('重构状态机，排查并发死锁的根因')
+assert.equal(r3.level, 'complex')
+assert.ok(r3.reasons.some((x) => /重构/.test(x)))
+assert.deepEqual(r3.stripped, [])
+const r4 = explainClassify('```js\nconsole.log(1)\n```')
+assert.equal(r4.level, 'normal')
+assert.ok(r4.stripped.includes('code'))
 
 
 // 31. 否定词与限定说明不升 complex
