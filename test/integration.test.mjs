@@ -48,6 +48,17 @@ await new Promise(r => setTimeout(r, 20))
 handlers['agent/inbox/claimed']({ agent, message: { source: { kind: 'user' }, content: [{ type: 'text', text: '改一下文案' }] } })
 assert.equal(model.cur.reasoningEffort, 'low')
 
+// panel renders
+const p = panels[0]
+const view = p.def.view({ sessionId: 'sess-1' }, { locale: 'zh-CN' })
+assert.equal(view.type, 'stack')
+assert.ok(view.title.includes('0.3.0'))
+let data = null
+const cancel = p.def.data({ sessionId: 'sess-1' }, (d) => { data = d })
+assert.ok(data)
+assert.ok('think' in data && 'adaptiveEffort' in data && 'skippedOps' in data)
+cancel()
+
 // ops skip
 const decision = await handlers['tools/post-execute'](
   { name: 'ops_bash', callId: 'c1', agent: { session } },
@@ -63,5 +74,6 @@ const d2 = await handlers['tools/post-execute'](
   async () => ({ kind: 'accept' }),
 )
 assert.ok(d2.content[0].text.includes('省略'))
+assert.ok('adaptiveSource' in data && 'adaptiveState' in data)
 console.log('INTEGRATION OK')
 
