@@ -6,7 +6,7 @@
 
 - **工具结果裁剪（省输入）**：超长工具输出只保留头部+尾部，中间标记省略字符数；全文存入 spill，可在提示路径里查看。跳过 `skill`、`read_image`、`ask_user_question`、`list_subagent_models` 和 `ops_*`。
 - **精简输出**：向系统提示注入简短规则，要求只给结论、不重复、独立工具调用并行。
-- **用量面板**：统计每日输入/输出/缓存命中/思考估算/节省量，展示近 7 天柱状图；支持开启/关闭自适应思考、模型动态解锁、压缩对话、刷新。
+- **用量面板**：统计每日输入/输出/缓存命中/思考估算/节省量，展示近 7 天柱状图；支持开启/关闭自适应思考、模型动态解锁、压缩对话、刷新，状态变化后面板即时刷新。
 - **自适应思考档位**：按消息复杂度分为 simple / normal / complex，自动选择对应档位；支持 `[effort: xxx]` 本轮临时指定、`[effort: auto]` 解锁、模型能力 clamp、循环保护、手动锁定、模型动态解锁。**默认关闭**（`adaptiveReasoning: false`），关闭时不影响原有思考档位。
 
 ## 安装
@@ -55,14 +55,14 @@ dsh plugin --profile web add https://github.com/CSJeni/token-thrift.git
 ### 3. 工具结果裁剪
 - 让工具输出一段很长的内容（如读取大文件、执行输出很长的命令）。
 - 结果中应出现 `[... 省略 N 字符；...]`，并给出完整内容路径或「可用工具重新获取」。
-- 已裁剪的结果不会再次被裁剪。
+- 已裁剪的结果不会再次裁剪。
 
 ### 4. 自适应思考
 - 在面板点「开启自适应思考」，状态变为「开启」，配置来源显示为「面板运行时覆盖」。
 - 发一条简单消息（如「列出当前目录」），最近决策应显示 simple → `low`。
 - 发一条复杂消息（如「分析这个模块的并发问题和根因」），最近决策应显示 complex → `max`。
 - 消息开头写 `[effort: medium]` 可临时指定本轮档位；`[effort: auto]` 恢复自动。
-- 关闭自适应思考后，被改动的档位应恢复原样。
+- 关闭自适应思考后，被改动的档位应恢复原样，并清除运行时覆盖。
 
 ### 5. 自动化测试
 
@@ -71,10 +71,10 @@ cd ~/.dsh/dsh-go/plugins/token-thrift
 npm test
 ```
 
-- `test/adaptive.test.mjs`：18 个场景（启发式分档、`[effort]` 标记、clamp、手动锁定、循环保护、缓存、配置来源、清除覆盖、思考 token 加权、防抖等）。
+- `test/adaptive.test.mjs`：21 个场景（启发式分档、代码块 `[effort]` 不误判、clamp、手动锁定、`[effort]` 本轮临时、`[effort: auto]` 解锁、关闭恢复、缓存 miss、loop-guard 让路、off→on 注入一次、配置来源、清除运行时覆盖、思考 token 加权、防抖、模型动态解锁开启/关闭与默认值）。
 - `test/integration.test.mjs`：mock ctx 走 `apply()`，验证 hook 注册、面板视图/数据、`ops_*` 跳过裁剪、普通工具裁剪。
 
-预期输出：`ALL ADAPTIVE TESTS PASSED (18 scenarios)` 和 `INTEGRATION OK`。
+预期输出：`ALL ADAPTIVE TESTS PASSED (21 scenarios)` 和 `INTEGRATION OK`。
 
 ## 依赖
 
@@ -88,10 +88,12 @@ token-thrift/
 ├── package.json        # 包信息、dshGo 界面声明、engines
 ├── cordis.patch.yml    # 插件默认配置
 ├── lib/
-│   ├── index.js        # 入口：工具裁剪、精简输出、面板
-│   ├── adaptive.js     # 自适应思考档位与配置合并
+│   ├── index.js        # 入口：工具裁剪、精简输出、面板、状态同步
+│   ├── adaptive.js     # 自适应思考档位、动态解锁、配置合并
+│   ├── config.js       # 原生设置页配置 schema
 │   └── usage.js        # 用量统计与缓存
 └── test/
     ├── adaptive.test.mjs
-    └── integration.test.mjs
+    ├── integration.test.mjs
+    └── README.md
 ```
