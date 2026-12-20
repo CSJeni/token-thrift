@@ -1,6 +1,6 @@
 # token-thrift（Token管家）
 
-DSH / dsh-go 本地插件：省输入、省输出、统计用量、自适应思考档位。
+这是一个基于 dsh-go 的插件：省输入、省输出、统计用量、自适应思考档位。
 
 ## 功能
 
@@ -11,14 +11,13 @@ DSH / dsh-go 本地插件：省输入、省输出、统计用量、自适应思�
 
 ## 安装
 
-1. 复制本目录到 `$DSH_HOME/dsh-go/plugins/token-thrift`。
-2. 在 profile 中安装：
+按 dsh-go 插件的安装方式安装即可：把本目录放到 `$DSH_HOME/dsh-go/plugins/token-thrift`，再在 dsh-go 中安装/启用该插件。
 
-   ```bash
-   dsh plugin --profile web add link:$HOME/.dsh/dsh-go/plugins/token-thrift
-   ```
+```bash
+dsh plugin --profile web add link:$HOME/.dsh/dsh-go/plugins/token-thrift
+```
 
-3. 重启 DSH，输入框上方出现「算力用量」胶囊，面板在会话标签页/功能页打开。
+重启 DSH 后，输入框上方出现「算力用量」胶囊，面板在会话标签页/功能页打开。
 
 ## 依赖
 
