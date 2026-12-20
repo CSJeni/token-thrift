@@ -1,0 +1,53 @@
+{
+  "name": "token-thrift",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "main": "lib/index.js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/CSJeni/token-thrift"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "dsh": ">=0.2.1-rc.2 <0.4.0-0"
+  },
+  "dshGo": {
+    "v": 1,
+    "title": {
+      "zh": "省算力",
+      "en": "Token Thrift"
+    },
+    "icon": "coin",
+    "contributes": {
+      "composer.strip": [
+        {
+          "id": "today",
+          "icon": "chart",
+          "panel": "usage"
+        }
+      ],
+      "panels": [
+        {
+          "id": "usage",
+          "title": {
+            "zh": "算力用量",
+            "en": "Usage"
+          },
+          "icon": "chart",
+          "placement": [
+            "session.tab",
+            "features"
+          ]
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "test": "/opt/node/bin/node test/adaptive.test.mjs && /opt/node/bin/node test/integration.test.mjs"
+  }
+}

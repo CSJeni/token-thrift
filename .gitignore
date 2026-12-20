@@ -1,0 +1,20 @@
+node_modules/
+
+# 运行时与个人状态
+token-thrift.adaptive.json
+token-thrift.usage-cache.json
+*.log
+
+# 备份
+*.bak
+*.bak-*
+backup/
+backups/
+*.orig
+
+# 临时文件
+*.tmp
+*.temp
+*.swp
+.DS_Store
+Thumbs.db

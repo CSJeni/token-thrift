@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict'
+import { rmSync, mkdirSync } from 'node:fs'
+
+process.env.DSH_HOME = '/tmp/tt-int-home'
+rmSync(process.env.DSH_HOME, { recursive: true, force: true })
+mkdirSync(process.env.DSH_HOME, { recursive: true })
+const { apply } = await import('../lib/index.js')
+
+const handlers = {}
+const services = {}
+const strips = []
+const panels = []
+let promptSection = null
+const ctx = {
+  on(name, fn) { handlers[name] = fn; return () => {} },
+  effect(fn) { try { fn() } catch {} return () => {} },
+  get(name) { return services[name] },
+  logger: { debug() {}, warn() {} },
+  inject(deps, cb) {
+    const sub = { dshGo: {
+      strip(id, fn) { strips.push({ id, fn }) },
+      panel(id, def) { panels.push({ id, def }) },
+    }, systemPrompt: { section(s) { promptSection = s } } }
+    cb(sub)
+  },
+}
+const llm = { resolveModelInfo: async () => ({ reasoning: { efforts: [{ id: 'off' }, { id: 'low' }, { id: 'high' }, { id: 'max' }], defaultEffort: 'high' } }) }
+const session = { id: 'sess-1', messages: [], deriveMessages() { return this.messages } }
+let adaptiveRef = null
+const model = {
+  cur: { provider: 'p', model: 'm', reasoningEffort: 'high' },
+  current() { return this.cur },
+  select(sel) { this.cur = sel },
+}
+const agent = { session, model }
+services.llm = llm
+services.agents = { list: () => [agent] }
+apply(ctx, { adaptiveReasoning: true })
+assert.ok(handlers['agent/inbox/claimed'])
+assert.ok(handlers['agent/pre-step'])
+assert.ok(handlers['session/event'])
+assert.ok(handlers['tools/post-execute'])
+assert.ok(promptSection && promptSection.name === 'token-thrift-brief')
+
+// simulate created + claimed simple message
+handlers['agent/created']({ agent })
+await new Promise(r => setTimeout(r, 20))
+handlers['agent/inbox/claimed']({ agent, message: { source: { kind: 'user' }, content: [{ type: 'text', text: '改一下文案' }] } })
+assert.equal(model.cur.reasoningEffort, 'low')
+
+// panel renders
+const p = panels[0]
+const view = p.def.view({ sessionId: 'sess-1' }, { locale: 'zh-CN' })
+assert.equal(view.type, 'stack')
+assert.ok(view.title.includes('0.3.0'))
+let data = null
+const cancel = p.def.data({ sessionId: 'sess-1' }, (d) => { data = d })
+assert.ok(data)
+assert.ok('think' in data && 'adaptiveEffort' in data && 'skippedOps' in data)
+cancel()
+
+// ops skip
+const decision = await handlers['tools/post-execute'](
+  { name: 'ops_bash', callId: 'c1', agent: { session } },
+  { content: [{ type: 'text', text: 'x'.repeat(20000) }] },
+  async () => ({ kind: 'accept' }),
+)
+assert.equal(decision.kind, 'accept')
+assert.equal(decision.content, undefined)
+// normal tool clipped
+const d2 = await handlers['tools/post-execute'](
+  { name: 'bash', callId: 'c2', agent: { session } },
+  { content: [{ type: 'text', text: 'y'.repeat(20000) }] },
+  async () => ({ kind: 'accept' }),
+)
+assert.ok(d2.content[0].text.includes('省略'))
+assert.ok('adaptiveSource' in data && 'adaptiveState' in data)
+console.log('INTEGRATION OK')
+

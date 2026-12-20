@@ -1,0 +1,11 @@
+# id: any unique id; name: must equal "name" in package.json.
+- insert:
+    - id: token-thrift
+      name: token-thrift
+      config:
+        adaptiveEffortSimple: low
+        adaptiveEffortNormal: high
+        adaptiveEffortComplex: max
+        adaptiveCacheTtlMs: 600000
+        adaptiveRetryMs: 30000
+        adaptiveLoopGuardWindowMs: 120000
