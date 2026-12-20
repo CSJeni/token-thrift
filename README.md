@@ -2,9 +2,13 @@
 
 基于 dsh-go 的省算力插件：裁剪超长工具输出、精简回复、统计用量、按任务复杂度自适应调整思考档位。
 
+- 版本：`0.4.0`
+- 适配：DSH `>=0.2.1-rc.2 <0.4.0-0`
+- 依赖：Node.js 内置模块，无第三方依赖
+
 ## 功能
 
-- **工具结果裁剪（省输入）**：超长工具输出只保留头部+尾部，中间标记省略字符数；全文存入 spill，可在提示路径里查看。跳过 `skill`、`read_image`、`ask_user_question`、`list_subagent_models` 和 `ops_*`。
+- **工具结果裁剪（省输入）**：超长工具输出只保留头部+尾部，中间标记省略字符数；全文存入 spill，可在提示路径里查看。跳过 `skill`、`read_image`、`ask_user_question`、`list_subagent_models` 和 `ops_*`（含别名），并统计跳过次数。
 - **精简输出**：向系统提示注入简短规则，要求只给结论、不重复、独立工具调用并行。
 - **用量面板**：统计每日输入/输出/缓存命中/思考估算/节省量，展示近 7 天柱状图；支持开启/关闭自适应思考、模型动态解锁、压缩对话、刷新，状态变化后面板即时刷新。
 - **自适应思考档位**：按消息复杂度分为 simple / normal / complex，自动选择对应档位；支持 `[effort: xxx]` 本轮临时指定、`[effort: auto]` 解锁、模型能力 clamp、循环保护、手动锁定、模型动态解锁。**默认关闭**（`adaptiveReasoning: false`），关闭时不影响原有思考档位。
@@ -18,6 +22,42 @@ dsh plugin --profile web add https://github.com/CSJeni/token-thrift.git
 ```
 
 重启 DSH 后，输入框上方出现「今日用量」胶囊，面板「Token管家」可在会话标签页或功能页打开。
+
+## 面板说明
+
+面板标题「Token管家 · 0.4.0」，包含：
+
+- **指标**：今日输出、今日输入、缓存命中、思考（估算）、正文输出。
+- **图表**：近 7 天输入/输出柱状图（单位 tok）。
+- **统计**：今日请求、今日会话、今日节省、7 天输入/输出/节省、今日积分。
+- **自适应状态**：自适应思考（开启/关闭）、配置来源、当前档位、最近决策、clamp/回退、模型动态解锁、跳过 ops 裁剪。
+- **按钮**：开启/关闭自适应思考、开启/关闭模型动态解锁、压缩对话、刷新。
+
+> 面板开关会写入运行时覆盖（`$DSH_HOME/dsh-go/token-thrift.adaptive.json`），优先级高于配置文件。关闭自适应思考会同时清除运行时覆盖，恢复为配置文件或代码默认。
+
+## 使用说明
+
+### `[effort: ...]` 标记
+
+- 在消息开头或单独一行写 `[effort: low]`、`[effort: max]` 等，只对当轮生效，不锁定后续。
+- `[effort: auto]` 解锁手动锁定并恢复自适应；`[effort: adaptive]` 等同 `auto`。
+- 标记不区分大小写。
+- 代码块（反引号围栏、`~~~` 围栏）和行内代码里的 `[effort: ...]` 不会被识别。
+
+### 手动锁定与模型动态解锁
+
+- 在模型选择器里手动改 provider、model 或思考档位，会记为该会话的手动锁定；插件自己写入的 selection 不会触发锁定或回环。
+- 手动锁定时，插件让路，不再自动改档。
+- 开启「模型动态解锁」后，手动锁定记录保留但不生效，切换模型后照常自适应；关闭后锁恢复生效。
+
+### 循环保护
+
+- loop-guard 触发后的窗口内（默认 120000ms），插件不抢写档位、不升 max；窗口结束后恢复正常自适应。
+
+### off→on 提示
+
+- 当档位从 `off` 自动切到非 `off`，且上一条 assistant 缺少 reasoning 块（典型是 tool 结果之后）时，注入一次「继续原任务，保持思考模式。」提示，避免历史缺少思考块导致请求异常。
+- 提示在 10 分钟内有效；超时丢弃时会在面板「最近决策」里记录。
 
 ## 配置
 
@@ -40,7 +80,13 @@ dsh plugin --profile web add https://github.com/CSJeni/token-thrift.git
 | `adaptiveLoopGuardWindowMs` | `120000` | 循环保护窗口（毫秒） |
 | `adaptiveAutoUnlockOnModelSwitch` | `false` | 模型动态解锁：开启时解除所有会话手动锁定，关闭时恢复（默认关闭；面板可开关） |
 
-> 面板里的开关会写入运行时覆盖（`$DSH_HOME/dsh-go/token-thrift.adaptive.json`），优先级高于配置文件；关闭自适应思考即清除运行时覆盖，恢复为配置文件或代码默认。
+配置合并时 `mergeConfig` 会用默认值补齐未写的字段，profile 里只写要改的键即可。
+
+## 运行时数据
+
+- `$DSH_HOME/dsh-go/token-thrift.adaptive.json`：自适应运行时状态（开关覆盖、各会话最近决策、手动锁定）。损坏或缺失时容错新建；会话记录自动清理（超过 30 天未活跃移除，最多保留最近 100 个）。
+- `$DSH_HOME/dsh-go/token-thrift.usage-cache.json`：用量统计缓存（按文件 mtime/size 增量刷新）。
+- 两个文件都在 `.gitignore` 中，不会提交到仓库。
 
 ## 验证是否生效
 
@@ -55,7 +101,7 @@ dsh plugin --profile web add https://github.com/CSJeni/token-thrift.git
 ### 3. 工具结果裁剪
 - 让工具输出一段很长的内容（如读取大文件、执行输出很长的命令）。
 - 结果中应出现 `[... 省略 N 字符；...]`，并给出完整内容路径或「可用工具重新获取」。
-- 已裁剪的结果不会再次裁剪。
+- `ops_*` 工具输出不应被裁剪；已裁剪的结果不会再次裁剪。
 
 ### 4. 自适应思考
 - 在面板点「开启自适应思考」，状态变为「开启」，配置来源显示为「面板运行时覆盖」。
@@ -71,15 +117,17 @@ cd ~/.dsh/dsh-go/plugins/token-thrift
 npm test
 ```
 
-- `test/adaptive.test.mjs`：21 个场景（启发式分档、代码块 `[effort]` 不误判、clamp、手动锁定、`[effort]` 本轮临时、`[effort: auto]` 解锁、关闭恢复、缓存 miss、loop-guard 让路、off→on 注入一次、配置来源、清除运行时覆盖、思考 token 加权、防抖、模型动态解锁开启/关闭与默认值）。
-- `test/integration.test.mjs`：mock ctx 走 `apply()`，验证 hook 注册、面板视图/数据、`ops_*` 跳过裁剪、普通工具裁剪。
+- `test/adaptive.test.mjs`：29 个场景（启发式分档、代码块与 `~~~` 围栏 `[effort]` 不误判、大小写标记、clamp、手动锁定、`[effort]` 本轮临时、`[effort: auto]` 解锁、关闭恢复、缓存 miss、模型切换缓存失效、loop-guard 让路与恢复、off→on 注入一次、提示超时记录、配置来源、清除运行时覆盖、思考 token 加权、tool-call 参数不计正文、防抖、模型动态解锁开启/关闭与默认值、状态文件损坏容错、会话记录清理、restoreAll 容错）。
+- `test/integration.test.mjs`：mock ctx 走 `apply()`，验证 hook 注册、面板视图/数据、`ops_*` 及别名跳过裁剪、普通工具裁剪、emoji/UTF-8 裁剪完整性、短输出保留、compact 动作。
 
-预期输出：`ALL ADAPTIVE TESTS PASSED (21 scenarios)` 和 `INTEGRATION OK`。
+预期输出：`ALL ADAPTIVE TESTS PASSED (29 scenarios)` 和 `INTEGRATION OK`。
 
-## 依赖
+## 故障排查
 
-- Node.js（仅内置模块，无第三方依赖）
-- DSH `>=0.2.1-rc.2 <0.4.0-0`
+- 改完代码或升级后需要重启引擎才会加载。
+- 面板状态不更新：确认引擎已重启到新版本；点「刷新」可强制重取。
+- 自适应不生效：确认配置来源与总开关；运行时覆盖优先级高于 profile patch。
+- 状态文件损坏不会阻断对话，插件会自动新建空状态。
 
 ## 目录结构
 
