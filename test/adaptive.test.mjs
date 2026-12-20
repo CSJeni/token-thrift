@@ -523,4 +523,15 @@ assert.equal(classify('安全审计这套接口'), 'complex')
 assert.equal(classify('```js\n// 重构状态机排查死锁\nconsole.log(1)\n```\n翻译一下这段注释'), 'normal')
 assert.equal(classify('```js\nconst a = 1\n```\n把这段说明翻译成英文'), 'normal')
 
-console.log('ALL ADAPTIVE TESTS PASSED (31 scenarios)')
+
+// 32. 否定长宾语与引号内被引用文本
+assert.equal(classify('不要帮我排查原因，也不要去分析架构，只把下面这段报错里的文件名原样列出来：Error: failed to open /tmp/a.js'), 'simple')
+assert.equal(classify('把 README 标题“重构状态机与排查并发死锁”改成“并发问题排查”，只改这一处文案，不要动代码。'), 'simple')
+assert.equal(classify('把“重构状态机排查并发死锁”翻译成英文'), 'simple')
+assert.equal(classify('“分析架构风险”这句话怎么翻译'), 'simple')
+assert.equal(classify('不要动代码，只列出问题'), 'simple')
+assert.equal(classify('分析一下架构风险'), 'complex')
+assert.equal(classify('重构状态机，排查并发死锁的根因'), 'complex')
+assert.equal(classify('```js\n// 重构状态机排查死锁\nconsole.log(1)\n```\n翻译一下这段注释'), 'normal')
+
+console.log('ALL ADAPTIVE TESTS PASSED (32 scenarios)')
