@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { rmSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { createAdaptive, mergeConfig, classify, parseEffortMarker, clampEffort } from '../lib/adaptive.js'
+import { createAdaptive, mergeConfig, classify, explainClassify, parseEffortMarker, clampEffort } from '../lib/adaptive.js'
 import { textWeight, splitWeights } from '../lib/usage.js'
 
 const homeRoot = '/tmp/tt-test-home'
@@ -493,4 +493,21 @@ assert.equal(parseEffortMarker('\x60\x60[effort: max]\x60\x60'), null)
   assert.ok(logs.some((l) => l.includes('restoreAll deferred')))
 }
 
-console.log('ALL ADAPTIVE TESTS PASSED (29 scenarios)')
+
+// 30. 分类启发式细化：改短/润色/精简判 simple，边界风险/修复思路判 complex
+assert.equal(classify('帮我把这句话改短：“这个插件目前的配置已经验证完成，可以正常使用。”'), 'simple')
+assert.equal(classify('读一下 token-thrift 的 package.json，用 3 条概括它的配置和依赖。'), 'normal')
+assert.equal(classify('分析 token-thrift 自适应推理可能的 3 个边界风险，并给出修复思路。'), 'complex')
+assert.equal(classify('把这句话润色一下，让它更自然'), 'simple')
+assert.equal(classify('帮我精简这段文字'), 'simple')
+assert.equal(classify('翻译短句：今天天气不错'), 'simple')
+assert.equal(classify('只改一处：把变量名改成 value'), 'simple')
+assert.equal(classify('分析一下这个函数的复杂度'), 'normal')
+assert.equal(classify('分析一下这段日志的格式'), 'simple')
+assert.equal(classify('```js\n// 分析边界风险，给出修复思路\nconsole.log(1)\n```\n这个片段有问题吗'), 'normal')
+assert.equal(classify('读取 package.json 并概括字段'), 'simple')
+assert.equal(classify('列出当前目录'), 'simple')
+assert.equal(classify('看下有没有安全审计报告'), 'complex')
+assert.match(explainClassify('帮我把这句话改短：“xxx”').reason, /改短/)
+
+console.log('ALL ADAPTIVE TESTS PASSED (30 scenarios)')
