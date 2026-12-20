@@ -28,11 +28,7 @@
         {
           "id": "today",
           "icon": "chart",
-          "panel": "usage",
-          "text": {
-            "zh": "算力用量",
-            "en": "Usage"
-          }
+          "panel": "usage"
         }
       ],
       "panels": [
