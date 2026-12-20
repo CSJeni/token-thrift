@@ -510,4 +510,17 @@ assert.equal(classify('列出当前目录'), 'simple')
 assert.equal(classify('看下有没有安全审计报告'), 'complex')
 assert.match(explainClassify('帮我把这句话改短：“xxx”').reason, /改短/)
 
-console.log('ALL ADAPTIVE TESTS PASSED (30 scenarios)')
+
+// 31. 否定词与限定说明不升 complex
+assert.notEqual(classify('帮我分析一下这段日志的格式，只说明每行开头的时间戳和级别怎么排列，不要排查问题。'), 'complex')
+assert.equal(classify('帮我分析一下这段日志的格式，只说明每行开头的时间戳和级别怎么排列，不要排查问题。'), 'normal')
+assert.notEqual(classify('不要排查，给出修复思路'), 'complex')
+assert.notEqual(classify('无需分析架构，只说明这个目录里有什么文件'), 'complex')
+assert.notEqual(classify('只说明一下这个函数的参数'), 'complex')
+assert.notEqual(classify('不要改代码，只列出问题'), 'complex')
+assert.equal(classify('分析一下架构风险'), 'complex')
+assert.equal(classify('安全审计这套接口'), 'complex')
+assert.equal(classify('```js\n// 重构状态机排查死锁\nconsole.log(1)\n```\n翻译一下这段注释'), 'normal')
+assert.equal(classify('```js\nconst a = 1\n```\n把这段说明翻译成英文'), 'normal')
+
+console.log('ALL ADAPTIVE TESTS PASSED (31 scenarios)')
