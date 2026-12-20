@@ -19,7 +19,11 @@ dsh plugin --profile web add https://github.com/CSJeni/token-thrift.git
 
 ## 配置
 
-在 dsh-go 里配置即可，不需要手动改文件。
+在 dsh-go 里配置即可，不需要手动改文件：
+
+1. 打开 dsh-go，进入插件管理页，找到「Token管家」。
+2. 打开插件设置/配置页。
+3. 按需修改配置项，保存即可生效。
 
 ## 配置项
 
