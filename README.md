@@ -17,7 +17,7 @@
 dsh plugin --profile web add https://github.com/CSJeni/token-thrift.git
 ```
 
-重启 DSH 后，输入框上方出现「算力用量」胶囊，面板可在会话标签页或功能页打开。
+重启 DSH 后，输入框上方出现「今日用量」胶囊，面板「Token管家」可在会话标签页或功能页打开。
 
 ## 配置
 
@@ -45,7 +45,7 @@ dsh plugin --profile web add https://github.com/CSJeni/token-thrift.git
 ## 验证是否生效
 
 ### 1. 插件已加载
-- 输入框上方出现「算力用量」胶囊。
+- 输入框上方出现「今日用量」胶囊。
 - 打开面板能看到今日输入/输出、7 天图表和自适应状态。
 
 ### 2. 用量统计

@@ -1,6 +1,6 @@
 {
   "name": "token-thrift",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "main": "lib/index.js",
@@ -35,7 +35,7 @@
         {
           "id": "usage",
           "title": {
-            "zh": "算力用量",
+            "zh": "Token管家",
             "en": "Usage"
           },
           "icon": "chart",

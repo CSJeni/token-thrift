@@ -52,7 +52,7 @@ assert.equal(model.cur.reasoningEffort, 'low')
 const p = panels[0]
 const view = p.def.view({ sessionId: 'sess-1' }, { locale: 'zh-CN' })
 assert.equal(view.type, 'stack')
-assert.ok(view.title.includes('0.3.0'))
+assert.ok(view.title.includes('0.4.0'))
 let data = null
 const cancel = p.def.data({ sessionId: 'sess-1' }, (d) => { data = d })
 assert.ok(data)
