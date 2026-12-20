@@ -75,5 +75,11 @@ const d2 = await handlers['tools/post-execute'](
 )
 assert.ok(d2.content[0].text.includes('省略'))
 assert.ok('adaptiveSource' in data && 'adaptiveState' in data)
+assert.equal(typeof data.autoUnlockState, 'string')
+assert.equal(typeof data.autoUnlockLabel, 'string')
+assert.equal(p.def.actions.clearOverride, undefined)
+assert.ok(typeof p.def.actions.toggleAdaptive === 'function')
+assert.ok(typeof p.def.actions.toggleAutoUnlock === 'function')
+assert.equal(p.def.actions.toggleAutoUnlock().refresh, true)
 console.log('INTEGRATION OK')
 

@@ -6,8 +6,8 @@
 
 - **工具结果裁剪（省输入）**：超长工具输出只保留头部+尾部，中间标记省略字符数；全文存入 spill，可在提示路径里查看。跳过 `skill`、`read_image`、`ask_user_question`、`list_subagent_models` 和 `ops_*`。
 - **精简输出**：向系统提示注入简短规则，要求只给结论、不重复、独立工具调用并行。
-- **用量面板**：统计每日输入/输出/缓存命中/思考估算/节省量，展示近 7 天柱状图；支持开启/关闭自适应、恢复配置默认、解除手动锁定、压缩对话、刷新。
-- **自适应思考档位**：按消息复杂度分为 simple / normal / complex，自动选择对应档位；支持 `[effort: xxx]` 本轮临时指定、`[effort: auto]` 解锁、模型能力 clamp、循环保护、手动锁定。**默认关闭**（`adaptiveReasoning: false`），关闭时不影响原有思考档位。
+- **用量面板**：统计每日输入/输出/缓存命中/思考估算/节省量，展示近 7 天柱状图；支持开启/关闭自适应思考、模型动态解锁、压缩对话、刷新。
+- **自适应思考档位**：按消息复杂度分为 simple / normal / complex，自动选择对应档位；支持 `[effort: xxx]` 本轮临时指定、`[effort: auto]` 解锁、模型能力 clamp、循环保护、手动锁定、模型动态解锁。**默认关闭**（`adaptiveReasoning: false`），关闭时不影响原有思考档位。
 
 ## 安装
 
@@ -38,8 +38,9 @@ dsh plugin --profile web add https://github.com/CSJeni/token-thrift.git
 | `adaptiveCacheTtlMs` | `600000` | 模型能力缓存有效期（毫秒） |
 | `adaptiveRetryMs` | `30000` | 查询失败重试间隔（毫秒） |
 | `adaptiveLoopGuardWindowMs` | `120000` | 循环保护窗口（毫秒） |
+| `adaptiveAutoUnlockOnModelSwitch` | `false` | 模型动态解锁：开启时解除所有会话手动锁定，关闭时恢复（默认关闭；面板可开关） |
 
-> 面板里的开关会写入运行时覆盖（`$DSH_HOME/dsh-go/token-thrift.adaptive.json`），优先级高于配置文件；点面板「恢复配置默认」可清除。
+> 面板里的开关会写入运行时覆盖（`$DSH_HOME/dsh-go/token-thrift.adaptive.json`），优先级高于配置文件；关闭自适应思考即清除运行时覆盖，恢复为配置文件或代码默认。
 
 ## 验证是否生效
 
@@ -57,11 +58,11 @@ dsh plugin --profile web add https://github.com/CSJeni/token-thrift.git
 - 已裁剪的结果不会再次被裁剪。
 
 ### 4. 自适应思考
-- 在面板点「开启自适应」，状态变为「开启」，配置来源显示为「面板运行时覆盖」。
+- 在面板点「开启自适应思考」，状态变为「开启」，配置来源显示为「面板运行时覆盖」。
 - 发一条简单消息（如「列出当前目录」），最近决策应显示 simple → `low`。
 - 发一条复杂消息（如「分析这个模块的并发问题和根因」），最近决策应显示 complex → `max`。
 - 消息开头写 `[effort: medium]` 可临时指定本轮档位；`[effort: auto]` 恢复自动。
-- 关闭自适应后，被改动的档位应恢复原样。
+- 关闭自适应思考后，被改动的档位应恢复原样。
 
 ### 5. 自动化测试
 

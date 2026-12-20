@@ -9,3 +9,4 @@
         adaptiveCacheTtlMs: 600000
         adaptiveRetryMs: 30000
         adaptiveLoopGuardWindowMs: 120000
+        adaptiveAutoUnlockOnModelSwitch: false

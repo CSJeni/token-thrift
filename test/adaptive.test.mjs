@@ -283,6 +283,80 @@ assert.equal(writes, 0)
   assert.equal(a11.enabled(), false)
 }
 
-console.log('ALL ADAPTIVE TESTS PASSED (18 scenarios)')
 
+// 19. 模型动态解锁开启：锁保留但不生效，切模型照常自适应
+{
+  resolveImpl = async () => ({ reasoning: { efforts, defaultEffort: 'high' } })
+  const h = (home = homeRoot + '/h12')
+  const s12 = { id: 's12', messages: [], deriveMessages() { return this.messages } }
+  let a12
+  const m12 = { cur: { provider: 'p', model: 'mA', reasoningEffort: 'high' }, current() { return this.cur }, select(sel) { this.cur = sel; a12.onSessionEvent(s12, { type: 'model/selection', data: sel }) } }
+  const g12 = { session: s12, model: m12 }
+  a12 = createAdaptive({
+    home: h, cfg: mergeConfig({ adaptiveReasoning: true, adaptiveAutoUnlockOnModelSwitch: true }),
+    getLlm: () => llm, getAgents: () => ({ list: () => [g12] }), logger: { debug() {} }, onChange: () => {},
+  })
+  a12.onAgentCreated(g12)
+  await tick()
+  assert.equal(a12.currentInfo().autoUnlock, true)
+  a12.onClaimed(g12, { source: { kind: 'user' }, content: [{ type: 'text', text: '改文案' }] })
+  assert.equal(m12.cur.reasoningEffort, 'low')
+  // 同模型选择器改档：记下锁，但动态解锁开启时不强制生效
+  m12.select({ provider: 'p', model: 'mA', reasoningEffort: 'max' })
+  assert.equal(a12._state().sessions.s12.manual.reasoningEffort, 'max')
+  assert.equal(m12.cur.reasoningEffort, 'max')
+  a12.onClaimed(g12, { source: { kind: 'user' }, content: [{ type: 'text', text: '改文案' }] })
+  assert.equal(m12.cur.reasoningEffort, 'low')
+  // 切模型：锁迁移到新模型但仍不生效，自适应接上
+  m12.select({ provider: 'p', model: 'mB', reasoningEffort: 'high' })
+  assert.equal(a12._state().sessions.s12.manual.model, 'mB')
+  await tick()
+  a12.onClaimed(g12, { source: { kind: 'user' }, content: [{ type: 'text', text: '改文案' }] })
+  assert.equal(m12.cur.reasoningEffort, 'low')
+}
 
+// 20. 模型动态解锁关闭：恢复所有会话锁定
+{
+  resolveImpl = async () => ({ reasoning: { efforts, defaultEffort: 'high' } })
+  const h = (home = homeRoot + '/h13')
+  const s13 = { id: 's13', messages: [], deriveMessages() { return this.messages } }
+  let a13
+  const m13 = { cur: { provider: 'p', model: 'mA', reasoningEffort: 'high' }, current() { return this.cur }, select(sel) { this.cur = sel; a13.onSessionEvent(s13, { type: 'model/selection', data: sel }) } }
+  const g13 = { session: s13, model: m13 }
+  a13 = createAdaptive({
+    home: h, cfg: mergeConfig({ adaptiveReasoning: true, adaptiveAutoUnlockOnModelSwitch: true }),
+    getLlm: () => llm, getAgents: () => ({ list: () => [g13] }), logger: { debug() {} }, onChange: () => {},
+  })
+  a13.onAgentCreated(g13)
+  await tick()
+  // 动态解锁开启时手动改档，记录锁但不强制
+  m13.select({ provider: 'p', model: 'mA', reasoningEffort: 'max' })
+  a13.onClaimed(g13, { source: { kind: 'user' }, content: [{ type: 'text', text: '改文案' }] })
+  assert.equal(m13.cur.reasoningEffort, 'low')
+  // 关闭动态解锁 → 所有会话锁定恢复生效
+  a13.setAutoUnlock(false)
+  assert.equal(a13.currentInfo().autoUnlock, false)
+  a13.onClaimed(g13, { source: { kind: 'user' }, content: [{ type: 'text', text: '改文案' }] })
+  assert.equal(m13.cur.reasoningEffort, 'max')
+  assert.equal(a13.latest('s13').manual, true)
+  // 切模型时保留锁并迁移
+  m13.select({ provider: 'p', model: 'mB', reasoningEffort: 'max' })
+  a13.onClaimed(g13, { source: { kind: 'user' }, content: [{ type: 'text', text: '改文案' }] })
+  assert.equal(m13.cur.reasoningEffort, 'max')
+}
+
+// 21. 默认值：动态解锁默认关闭
+{
+  const h = (home = homeRoot + '/h14')
+  const a14 = createAdaptive({
+    home: h, cfg: mergeConfig({ adaptiveReasoning: true }),
+    getLlm: () => llm, getAgents: () => ({ list: () => [] }), logger: { debug() {} }, onChange: () => {},
+  })
+  assert.equal(a14.currentInfo().autoUnlock, false)
+  a14.setAutoUnlock(true)
+  assert.equal(a14.currentInfo().autoUnlock, true)
+  a14.setAutoUnlock(false)
+  assert.equal(a14.currentInfo().autoUnlock, false)
+}
+
+console.log('ALL ADAPTIVE TESTS PASSED (21 scenarios)')
