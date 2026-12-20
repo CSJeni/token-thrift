@@ -6,8 +6,9 @@
   "main": "lib/index.js",
   "repository": {
     "type": "git",
-    "url": "https://github.com/CSJeni/token-thrift"
+    "url": "https://github.com/CSJeni/token-thrift.git"
   },
+  "homepage": "https://github.com/CSJeni/token-thrift#readme",
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"

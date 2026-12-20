@@ -81,5 +81,35 @@ assert.equal(p.def.actions.clearOverride, undefined)
 assert.ok(typeof p.def.actions.toggleAdaptive === 'function')
 assert.ok(typeof p.def.actions.toggleAutoUnlock === 'function')
 assert.equal(p.def.actions.toggleAutoUnlock().refresh, true)
+
+// ops alias skip + utf-8/emoji clip integrity
+const d3 = await handlers['tools/post-execute'](
+  { name: 'ops_read_files', callId: 'c3', agent: { session } },
+  { content: [{ type: 'text', text: 'z'.repeat(20000) }] },
+  async () => ({ kind: 'accept' }),
+)
+assert.equal(d3.content, undefined)
+const emoji = '😀'.repeat(9000)
+const d4 = await handlers['tools/post-execute'](
+  { name: 'bash', callId: 'c4', agent: { session } },
+  { content: [{ type: 'text', text: emoji }] },
+  async () => ({ kind: 'accept' }),
+)
+assert.ok(d4.content[0].text.includes('省略'))
+assert.ok(!d4.content[0].text.includes('\uFFFD'))
+// plain text preserved when under budget
+const d5 = await handlers['tools/post-execute'](
+  { name: 'bash', callId: 'c5', agent: { session } },
+  { content: [{ type: 'text', text: 'short output' }] },
+  async () => ({ kind: 'accept' }),
+)
+assert.equal(d5.content, undefined)
+// compact action returns valid command effect
+assert.equal(p.def.actions.compact().command, 'compact')
+// panel data emits expected keys
+let data2 = null
+const cancel2 = p.def.data({ sessionId: 'sess-1' }, (d) => { data2 = d })
+assert.ok(Array.isArray(data2.dayLabels) && Array.isArray(data2.outSeries) && Array.isArray(data2.inSeries))
+cancel2()
 console.log('INTEGRATION OK')
 

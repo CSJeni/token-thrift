@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { rmSync, mkdirSync } from 'node:fs'
+import { rmSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createAdaptive, mergeConfig, classify, parseEffortMarker, clampEffort } from '../lib/adaptive.js'
 import { textWeight, splitWeights } from '../lib/usage.js'
@@ -359,4 +359,138 @@ assert.equal(writes, 0)
   assert.equal(a14.currentInfo().autoUnlock, false)
 }
 
-console.log('ALL ADAPTIVE TESTS PASSED (21 scenarios)')
+
+// 22. 损坏的状态文件容错
+{
+  const h = homeRoot + '/h15'
+  mkdirSync(join(h, 'dsh-go'), { recursive: true })
+  writeFileSync(join(h, 'dsh-go', 'token-thrift.adaptive.json'), '{not json')
+  let a15
+  assert.doesNotThrow(() => {
+    a15 = createAdaptive({
+      home: h, cfg: mergeConfig({ adaptiveReasoning: true }),
+      getLlm: () => llm, getAgents: () => ({ list: () => [] }), logger: { debug() {} }, onChange: () => {},
+    })
+  })
+  assert.equal(a15.enabled(), true)
+}
+
+// 23. 会话记录上限清理
+{
+  const h = homeRoot + '/h16'
+  const a16 = createAdaptive({
+    home: h, cfg: mergeConfig({ adaptiveReasoning: true }),
+    getLlm: () => llm, getAgents: () => ({ list: () => [] }), logger: { debug() {} }, onChange: () => {},
+  })
+  for (let i = 0; i < 130; i++) {
+    a16.onSessionEvent({ id: 'sess-' + i }, { type: 'user/message', data: { source: { kind: 'user' } } })
+  }
+  assert.ok(Object.keys(a16._state().sessions).length <= 100)
+  assert.ok(Object.keys(a16._state().sessions).length > 0)
+}
+
+// 24. 模型切换后旧缓存失效并重新解析
+{
+  const h = homeRoot + '/h17'
+  const calls = []
+  const llmCount = { resolveModelInfo: async (p, m) => { calls.push(m); return { reasoning: { efforts, defaultEffort: 'high' } } } }
+  const s17 = { id: 's17', messages: [], deriveMessages() { return this.messages } }
+  let a17
+  const m17 = { cur: { provider: 'p', model: 'm', reasoningEffort: 'high' }, current() { return this.cur }, select(sel) { this.cur = sel; a17.onSessionEvent(s17, { type: 'model/selection', data: sel }) } }
+  const g17 = { session: s17, model: m17 }
+  a17 = createAdaptive({
+    home: h, cfg: mergeConfig({ adaptiveReasoning: true }),
+    getLlm: () => llmCount, getAgents: () => ({ list: () => [g17] }), logger: { debug() {} }, onChange: () => {},
+  })
+  a17.onAgentCreated(g17)
+  await tick()
+  a17.onClaimed(g17, { source: { kind: 'user' }, content: [{ type: 'text', text: '改文案' }] })
+  assert.equal(m17.cur.reasoningEffort, 'low')
+  m17.select({ provider: 'p', model: 'mB', reasoningEffort: 'high' })
+  await tick()
+  m17.select({ provider: 'p', model: 'm', reasoningEffort: 'high' })
+  await tick()
+  assert.equal(calls.filter((x) => x === 'm').length, 2)
+  a17.onClaimed(g17, { source: { kind: 'user' }, content: [{ type: 'text', text: '改文案' }] })
+  assert.equal(m17.cur.reasoningEffort, 'low')
+}
+
+// 25. pendingHint 窗口放宽，超时丢弃有记录
+{
+  const h = homeRoot + '/h18'
+  const msgs = [{ role: 'assistant', content: [{ type: 'text', text: '好的' }] }, { role: 'tool', content: [] }]
+  const s18 = { id: 's18', messages: msgs, deriveMessages() { return this.messages } }
+  let a18
+  const m18 = { cur: { provider: 'p', model: 'm', reasoningEffort: 'off' }, current() { return this.cur }, select(sel) { this.cur = sel; a18.onSessionEvent(s18, { type: 'model/selection', data: sel }) } }
+  const g18 = { session: s18, model: m18 }
+  a18 = createAdaptive({
+    home: h, cfg: mergeConfig({ adaptiveReasoning: true }),
+    getLlm: () => llm, getAgents: () => ({ list: () => [g18] }), logger: { debug() {} }, onChange: () => {},
+  })
+  a18.onAgentCreated(g18)
+  await tick()
+  a18.onClaimed(g18, { source: { kind: 'user' }, content: [{ type: 'text', text: '改文案' }] })
+  assert.equal(m18.cur.reasoningEffort, 'low')
+  const st = a18._state().sessions.s18
+  assert.ok(st.pendingHint)
+  st.pendingHint.at = Date.now() - 120000
+  const d = a18.decoratePreStep({ agent: g18 }, { kind: 'enter', messages: [] })
+  assert.equal(d.messages.length, 1)
+  m18.cur = { provider: 'p', model: 'm', reasoningEffort: 'off' }
+  a18.onClaimed(g18, { source: { kind: 'user' }, content: [{ type: 'text', text: '改文案' }] })
+  a18._state().sessions.s18.pendingHint.at = Date.now() - 20 * 60000
+  const d2 = a18.decoratePreStep({ agent: g18 }, { kind: 'enter', messages: [] })
+  assert.equal(d2.messages.length, 0)
+  assert.match(a18.latest('s18').reason, /超时/)
+}
+
+// 26. ~~~ 围栏与大小写标记
+assert.equal(parseEffortMarker('~~~\n[effort: max]\n~~~\n然后呢'), null)
+assert.equal(parseEffortMarker('~~~js\n[effort: max]\n~~~'), null)
+assert.equal(parseEffortMarker('[effort: max]\n~~~\nx\n~~~'), 'max')
+assert.equal(parseEffortMarker('[EFFORT: Low] 改文案'), 'low')
+assert.equal(parseEffortMarker('\x60\x60[effort: max]\x60\x60'), null)
+
+// 27. tool-call 参数不计入正文权重
+{
+  const r0 = splitWeights([{ type: 'reasoning', text: '思' }, { type: 'text', text: '回' }])
+  const r1 = splitWeights([{ type: 'reasoning', text: '思' }, { type: 'text', text: '回' }, { type: 'tool-call', arguments: '{"a":"' + 'x'.repeat(2000) + '"}' }])
+  assert.equal(r0.tw, r1.tw)
+  assert.equal(r1.rw, r0.rw)
+}
+
+// 28. loop-guard 窗口过后恢复自适应
+{
+  const h = homeRoot + '/h19'
+  const s19 = { id: 's19', messages: [], deriveMessages() { return this.messages } }
+  let a19
+  const m19 = { cur: { provider: 'p', model: 'm', reasoningEffort: 'low' }, current() { return this.cur }, select(sel) { this.cur = sel; a19.onSessionEvent(s19, { type: 'model/selection', data: sel }) } }
+  const g19 = { session: s19, model: m19 }
+  a19 = createAdaptive({
+    home: h, cfg: mergeConfig({ adaptiveReasoning: true }),
+    getLlm: () => llm, getAgents: () => ({ list: () => [g19] }), logger: { debug() {} }, onChange: () => {},
+  })
+  a19.onAgentCreated(g19)
+  await tick()
+  a19.onClaimed(g19, { source: { kind: 'loop-guard' }, content: [{ type: 'text', text: '继续' }] })
+  a19.onClaimed(g19, { source: { kind: 'user' }, content: [{ type: 'text', text: '重构状态机排查死锁' }] })
+  assert.equal(m19.cur.reasoningEffort, 'low')
+  a19._state().sessions.s19.loopGuardAt = Date.now() - 10 * 60000
+  a19.onClaimed(g19, { source: { kind: 'user' }, content: [{ type: 'text', text: '重构状态机排查死锁' }] })
+  assert.equal(m19.cur.reasoningEffort, 'max')
+}
+
+// 29. restoreAll 在 agents 未就绪时记录日志不崩
+{
+  const logs = []
+  const h = homeRoot + '/h20'
+  const a20 = createAdaptive({
+    home: h, cfg: mergeConfig({ adaptiveReasoning: false }),
+    getLlm: () => llm, getAgents: () => { throw new Error('agents not ready') },
+    logger: { debug: (s) => logs.push(String(s)) }, onChange: () => {},
+  })
+  assert.doesNotThrow(() => a20.restoreAll())
+  assert.ok(logs.some((l) => l.includes('restoreAll deferred')))
+}
+
+console.log('ALL ADAPTIVE TESTS PASSED (29 scenarios)')
