@@ -1,6 +1,6 @@
-# token-thrift（算力管家）
+# token-thrift（Token管家）
 
-DSH / dsh-go 的本地插件「算力管家」：减少不必要的 token 消耗，统计每日用量，并按任务复杂度自适应调整思考档位。
+DSH / dsh-go 的本地插件「Token管家」：减少不必要的 token 消耗，统计每日用量，并按任务复杂度自适应调整思考档位。
 
 ## 功能
 
