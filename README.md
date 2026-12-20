@@ -11,10 +11,10 @@
 
 ## 安装
 
-按 dsh-go 插件的安装方式安装即可：把本目录放到 `$DSH_HOME/dsh-go/plugins/token-thrift`，再在 dsh-go 中安装/启用该插件。
+在 dsh-go 中直接按仓库地址安装：
 
 ```bash
-dsh plugin --profile web add link:$HOME/.dsh/dsh-go/plugins/token-thrift
+dash plugin --profile web add https://github.com/CSJeni/token-thrift.git
 ```
 
 重启 DSH 后，输入框上方出现「算力用量」胶囊，面板在会话标签页/功能页打开。
