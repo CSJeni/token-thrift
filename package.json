@@ -48,6 +48,6 @@
     }
   },
   "scripts": {
-    "test": "/opt/node/bin/node test/adaptive.test.mjs && /opt/node/bin/node test/integration.test.mjs"
+    "test": "node test/adaptive.test.mjs && node test/integration.test.mjs"
   }
 }

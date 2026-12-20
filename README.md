@@ -94,6 +94,5 @@ token-thrift/
 │   └── usage.js        # 用量统计与缓存
 └── test/
     ├── adaptive.test.mjs
-    ├── integration.test.mjs
-    └── README.md
+    └── integration.test.mjs
 ```

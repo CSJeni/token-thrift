@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { rmSync, mkdirSync, readFileSync } from 'node:fs'
+import { rmSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { createAdaptive, mergeConfig, classify, parseEffortMarker, clampEffort } from '../lib/adaptive.js'
 import { textWeight, splitWeights } from '../lib/usage.js'
