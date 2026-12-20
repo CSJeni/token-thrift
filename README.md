@@ -19,7 +19,9 @@ dsh plugin --profile web add https://github.com/CSJeni/token-thrift.git
 
 ## 配置
 
-在 profile 的 `cordis.patch.yml` 中配置，未写的项使用默认值：
+在 dsh-go 里配置即可，不需要手动改文件。
+
+## 配置项
 
 | 配置项 | 默认值 | 说明 |
 | --- | --- | --- |
@@ -30,15 +32,6 @@ dsh plugin --profile web add https://github.com/CSJeni/token-thrift.git
 | `adaptiveCacheTtlMs` | `600000` | 模型能力缓存有效期（毫秒） |
 | `adaptiveRetryMs` | `30000` | 查询失败重试间隔（毫秒） |
 | `adaptiveLoopGuardWindowMs` | `120000` | 循环保护窗口（毫秒） |
-
-```yaml
-- id: token-thrift
-  name: token-thrift
-  config:
-    adaptiveReasoning: true
-```
-
-> 面板里的开关会写运行时覆盖（`$DSH_HOME/dsh-go/token-thrift.adaptive.json`），优先级高于配置文件；点面板「恢复配置默认」可清除。
 
 ## 依赖
 
