@@ -24,13 +24,6 @@
     },
     "icon": "coin",
     "contributes": {
-      "composer.strip": [
-        {
-          "id": "today",
-          "icon": "chart",
-          "panel": "usage"
-        }
-      ],
       "panels": [
         {
           "id": "usage",
