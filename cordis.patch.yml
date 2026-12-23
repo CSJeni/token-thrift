@@ -10,3 +10,14 @@
         adaptiveRetryMs: 30000
         adaptiveLoopGuardWindowMs: 120000
         adaptiveAutoUnlockOnModelSwitch: false
+        midTurnAdaptive: false
+        midTurnRejudgeEverySteps: 5
+        midTurnEscalateOnReasoningFailure: true
+        midTurnDeescalateOnSmoothStreak: 3
+        midTurnMaxEscalationsPerTurn: 2
+        midTurnCooldownMs: 120000
+        midTurnReasoningFailThreshold: 2
+        workbuddyBudgetGate: false
+        workbuddyCreditSoftLimit: 0
+        deferCompactToPurge: true
+        opsStructuredTrim: false

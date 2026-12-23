@@ -52,7 +52,7 @@ assert.equal(model.cur.reasoningEffort, 'low')
 const p = panels[0]
 const view = p.def.view({ sessionId: 'sess-1' }, { locale: 'zh-CN' })
 assert.equal(view.type, 'stack')
-assert.ok(view.title.includes('0.4.0'))
+assert.ok(view.title.includes('0.5.0'))
 let data = null
 const cancel = p.def.data({ sessionId: 'sess-1' }, (d) => { data = d })
 assert.ok(data)
@@ -75,6 +75,7 @@ const d2 = await handlers['tools/post-execute'](
 )
 assert.ok(d2.content[0].text.includes('省略'))
 assert.ok('adaptiveSource' in data && 'adaptiveState' in data)
+assert.ok('midTurnState' in data && 'midTurnLast' in data && 'midTurnSteps' in data)
 assert.equal(typeof data.autoUnlockState, 'string')
 assert.equal(typeof data.autoUnlockLabel, 'string')
 assert.equal(p.def.actions.clearOverride, undefined)
@@ -111,5 +112,8 @@ let data2 = null
 const cancel2 = p.def.data({ sessionId: 'sess-1' }, (d) => { data2 = d })
 assert.ok(Array.isArray(data2.dayLabels) && Array.isArray(data2.outSeries) && Array.isArray(data2.inSeries))
 cancel2()
+// mid-turn 默认关闭：面板开关可切
+assert.ok(typeof p.def.actions.toggleMidTurn === 'function')
+assert.equal(data2.midTurnState, '关闭')
 console.log('INTEGRATION OK')
 

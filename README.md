@@ -58,10 +58,37 @@ dsh plugin --profile web add https://github.com/CSJeni/token-thrift.git
 | `adaptiveRetryMs` | `30000` | 查模型能力失败后多久重试 |
 | `adaptiveLoopGuardWindowMs` | `120000` | loop-guard 触发后多久内不抢档 |
 | `adaptiveAutoUnlockOnModelSwitch` | `false` | 模型动态解锁开关（面板也能切） |
+| `midTurnAdaptive` | `false` | mid-turn 轮次内动态调档总开关（默认关闭，可回滚） |
+| `midTurnRejudgeEverySteps` | `5` | 每 N 步工具执行触发一次 mid-turn 评估 |
+| `midTurnEscalateOnReasoningFailure` | `true` | 推理性失败连续达阈值时升一档 |
+| `midTurnDeescalateOnSmoothStreak` | `3` | 连续顺利 N 步后降一档 |
+| `midTurnMaxEscalationsPerTurn` | `2` | 单 turn 最大升档次数 |
+| `midTurnCooldownMs` | `120000` | mid-turn 调档冷却，对接循环守护窗口 |
+| `midTurnReasoningFailThreshold` | `2` | 推理性失败连续次数阈值 |
+| `workbuddyBudgetGate` | `false` | WorkBuddy 预算门控：接近阈值时禁止升档 |
+| `workbuddyCreditSoftLimit` | `0` | WorkBuddy 当日积分软阈值（0=不限） |
+| `deferCompactToPurge` | `true` | 压缩对话交给 dsh-purge-community 主导 |
+| `opsStructuredTrim` | `false` | ops 结构感知裁剪保留项（默认关闭，不做） |
 
 在 profile 配置里只写要改的键就可以，没写的会用默认值补上。
 
 面板里的开关会记成运行时覆盖，存在 `$DSH_HOME/dsh-go/token-thrift.adaptive.json` 里，优先级比配置文件高。点「关闭自适应思考」会顺手清掉这条覆盖，回到配置文件或代码默认的值。
+
+## mid-turn 轮次内动态调档（0.5.0 新增，默认关闭）
+
+打开 `midTurnAdaptive` 或面板「开启 mid-turn 调档」后，插件在 `tools/post-execute` 以只读观察者记录当前 turn 的执行进展：步数、最近 8 步成功/失败、推理性失败（逻辑/类型/断言/测试失败）与环境性失败（路径/权限/网络等）分类、连续成功步数，以及 ops_* 输出规模。
+
+检查点：每 `midTurnRejudgeEverySteps`（默认 5）步评估一次；推理性失败连续达到 `midTurnReasoningFailThreshold`（默认 2）次时触发；不确定时默认 hold。
+
+决策：卡住且属推理性失败 → 升一档；连续顺利且当前档位偏高 → 降一档；环境性失败不升档；每次最多移动一档；沿用模型能力查询与 clamp，不写入模型不支持的档位。
+
+保护：单 turn 最多升档 `midTurnMaxEscalationsPerTurn`（默认 2）次；冷却 `midTurnCooldownMs`（默认 120000，可对接循环守护窗口）；手动锁定会话不自动干预；每次决策写入会话状态与「最近决策」，面板可见。
+
+联动：
+- 循环守护：loop-guard 事件作为推理性失败信号接入状态机，窗口可配置；
+- WorkBuddy：读取当日积分，`workbuddyBudgetGate` 开启且达到 `workbuddyCreditSoftLimit` 时禁止升档；
+- dsh-purge-community：压缩/上下文清理由 purge 主导；检测到 purge 激活时面板「压缩对话」不再重复触发，Token管家只负责裁剪、统计、调档与展示；
+- dsh-ops：默认继续跳过裁剪 ops_*，只用其错误状态、输出规模、是否退化作为只读信号；`opsStructuredTrim` 为后续可选，默认关闭。
 
 ## 几个私心
 
@@ -84,13 +111,13 @@ cd ~/.dsh/dsh-go/plugins/token-thrift
 npm test
 ```
 
-会看到 `ALL ADAPTIVE TESTS PASSED (29 scenarios)` 和 `INTEGRATION OK`。
+会看到 `ALL ADAPTIVE TESTS PASSED (32 scenarios)`、`MIDTURN TESTS PASSED` 和 `INTEGRATION OK`。
 
 ## 一点说明
 
 - 用量和思考 token 都是基于本地日志的估算，数字用来参考趋势，不是账单；
 - 插件只依赖 Node 内置模块，不需要额外安装东西；
-- 适配 DSH `>=0.2.1-rc.2 <0.4.0-0`，当前版本 `0.4.0`；
+- 适配 DSH `>=0.2.1-rc.2 <0.4.0-0`，当前版本 `0.5.0`；
 - 运行时状态文件坏了不会影响聊天，插件会自动重建；会话记录也会自动清理，不会越攒越多。
 
 欢迎 issue 和 PR，觉得好用的话点个 star 更好。
