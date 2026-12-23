@@ -52,7 +52,14 @@ assert.equal(model.cur.reasoningEffort, 'low')
 const p = panels[0]
 const view = p.def.view({ sessionId: 'sess-1' }, { locale: 'zh-CN' })
 assert.equal(view.type, 'stack')
-assert.ok(view.title.includes('0.5.0'))
+// 开关改为紧凑列表行，按钮区只保留压缩/刷新两个小按钮
+const listBlock = view.children.find((c) => c.type === 'list')
+assert.ok(listBlock && listBlock.items && listBlock.items.$, '开关区应为 list 组件并绑定 data.switchRows')
+const actionBlocks = view.children.filter((c) => c.type === 'actions')
+assert.equal(actionBlocks.length, 1, '按钮区只应有一排 actions')
+assert.ok(actionBlocks[0].items && actionBlocks[0].items.$, '按钮项应绑定 data.quickActions')
+assert.equal(view.children.filter((c) => c.type === 'actions').length, 1, '不应出现多排大按钮堆叠')
+assert.ok(view.title.includes('0.6.0'))
 let data = null
 const cancel = p.def.data({ sessionId: 'sess-1' }, (d) => { data = d })
 assert.ok(data)
@@ -114,6 +121,36 @@ assert.ok(Array.isArray(data2.dayLabels) && Array.isArray(data2.outSeries) && Ar
 cancel2()
 // mid-turn 默认关闭：面板开关可切
 assert.ok(typeof p.def.actions.toggleMidTurn === 'function')
+// 刷新动作：toast + refresh 标记 + 重新拉取
+assert.equal(typeof p.def.actions.refresh, 'function')
+const rr = p.def.actions.refresh()
+assert.equal(rr.refresh, true); assert.equal(rr.toast, '已刷新')
 assert.equal(data2.midTurnState, '关闭')
+// 开关行与快捷按钮
+const titles = data2.switchRows.map((r) => r.title)
+assert.deepEqual(titles, ['自适应思考', '轮内调档', '切模型自动解锁'])
+assert.deepEqual(data2.quickActions.map((a) => a.action), ['compact', 'refresh'])
+assert.equal(data2.quickActions.length, 2)
+// purge 激活时压缩按钮隐藏
+globalThis.__dshPurgePrepareAssemble = () => {}
+let data3 = null; const c3 = p.def.data({ sessionId: 'sess-1' }, (d) => { data3 = d }); c3()
+assert.deepEqual(data3.quickActions.map((a) => a.action), ['refresh'])
+assert.ok(data3.tipText.includes('dsh-purge-community'))
+delete globalThis.__dshPurgePrepareAssemble
+// 联动：先开 mid-turn，再关自适应思考，mid-turn 随之停用且不能单独开；重开自适应后恢复
+const rd = () => { let d; const c = p.def.data({ sessionId: 'sess-1' }, (x) => { d = x }); c(); return d }
+assert.ok(p.def.actions.toggleMidTurn().toast.includes('已开启'))
+assert.equal(rd().midTurnState, '开启')
+p.def.actions.toggleAdaptive()
+let dOff = rd()
+assert.equal(dOff.adaptiveState, '关闭')
+assert.equal(dOff.midTurnState, '关闭', '自适应思考关闭时 mid-turn 联动关闭')
+assert.equal(dOff.switchRows.find((r) => r.title === '轮内调档').subtitle, '需先开启自适应思考')
+assert.ok(p.def.actions.toggleMidTurn().toast.includes('先开启自适应思考'))
+assert.equal(rd().midTurnState, '关闭', '自适应关闭时 mid-turn 不能单独开启')
+p.def.actions.toggleAdaptive()
+assert.equal(rd().adaptiveState, '开启')
+assert.equal(rd().midTurnState, '开启', '重新开启自适应后恢复 mid-turn 原状态')
+assert.ok(p.def.actions.toggleMidTurn().toast.includes('已关闭'))
 console.log('INTEGRATION OK')
 
