@@ -47,7 +47,7 @@ dsh plugin --profile web add https://github.com/CSJeni/token-thrift.git
 | `midTurnDeescalateOnSmoothStreak` | `3` | 连续顺利 N 步后降档 |
 | `midTurnMaxEscalationsPerTurn` | `2` | 单轮最多升档次数 |
 | `midTurnCooldownMs` | `120000` | 调档冷却时间 |
-| `midTurnReasoningFailThreshold` | `2` | 推理性失败次数阈值 |
+| `midTurnReasoningFailThreshold` | `3` | 推理性失败次数阈值 |
 | `workbuddyBudgetGate` | `false` | WorkBuddy 预算门控 |
 | `workbuddyCreditSoftLimit` | `0` | 当日积分软阈值（0 为不限） |
 | `deferCompactToPurge` | `true` | 压缩交给 dsh-purge-community |
