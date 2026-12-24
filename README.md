@@ -59,6 +59,6 @@ dsh plugin --profile web add https://github.com/CSJeni/token-thrift.git
 
 - 用量与思考 token 为本地日志估算值，仅供参考；
 - 插件只依赖 Node 内置模块；
-- 适配 DSH `>=0.2.1-rc.2 <0.4.0-0`，当前版本 `0.6.0`。
+- 适配 DSH `>=0.2.1-rc.2 <0.4.0-0`，当前版本 `0.6.1`。
 
 欢迎 issue 和 PR。

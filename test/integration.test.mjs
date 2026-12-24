@@ -59,7 +59,7 @@ const actionBlocks = view.children.filter((c) => c.type === 'actions')
 assert.equal(actionBlocks.length, 1, '按钮区只应有一排 actions')
 assert.ok(actionBlocks[0].items && actionBlocks[0].items.$, '按钮项应绑定 data.quickActions')
 assert.equal(view.children.filter((c) => c.type === 'actions').length, 1, '不应出现多排大按钮堆叠')
-assert.ok(view.title.includes('0.6.0'))
+assert.ok(view.title.includes('0.6.1'))
 let data = null
 const cancel = p.def.data({ sessionId: 'sess-1' }, (d) => { data = d })
 assert.ok(data)
